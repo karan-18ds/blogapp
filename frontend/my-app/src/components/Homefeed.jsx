@@ -1,7 +1,9 @@
+
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import API from "../services/api";
 import "./Homefeed.css";
+
 
 function Homefeed() {
   const [posts, setPosts] = useState([]);
@@ -18,23 +20,26 @@ function Homefeed() {
     fetchPosts();
   }, []);
 
-  const fetchPosts = () => {
-    API.get("/posts")
-      .then((res) => {
-        setPosts(res.data);
-        // Initialize likes count for each post
-        const likesState = {};
-        res.data.forEach(post => {
-          fetchLikesCount(post.id);
-        });
-      })
-      .catch((err) => console.error(err));
+  const fetchPosts = async () => {
+    try {
+      const res = await API.get("/posts");
+      setPosts(res.data);
+
+      res.data.forEach((post) => {
+        fetchLikesCount(post.id);
+      });
+    } catch (err) {
+      console.error("Error fetching posts:", err);
+    }
   };
 
   const fetchLikesCount = async (postId) => {
     try {
       const res = await API.get(`/posts/${postId}/likes/`);
-      setLikes(prev => ({ ...prev, [postId]: res.data.likes_count }));
+      setLikes((prev) => ({
+        ...prev,
+        [postId]: res.data.likes_count,
+      }));
     } catch (err) {
       console.error("Error fetching likes:", err);
     }
@@ -42,21 +47,27 @@ function Homefeed() {
 
   const handleLike = async (postId) => {
     try {
-      const res = await API.post(`/posts/${postId}/like/`);
-      await fetchLikesCount(postId); // Refresh likes count
+      await API.post(`/posts/${postId}/like/`);
+      await fetchLikesCount(postId);
     } catch (err) {
       console.error("Error liking post:", err);
     }
   };
 
   const handleComment = async (postId) => {
-    const content = commentText[postId];
+    const content = commentText[postId] || "";
+
     if (!content.trim()) return;
 
     try {
       await API.post(`/posts/${postId}/comments/`, { content });
-      setCommentText(prev => ({ ...prev, [postId]: "" }));
-      fetchPosts(); // Refresh posts to show new comment
+
+      setCommentText((prev) => ({
+        ...prev,
+        [postId]: "",
+      }));
+
+      fetchPosts();
     } catch (err) {
       console.error("Error adding comment:", err);
     }
@@ -65,83 +76,210 @@ function Homefeed() {
   const handleLogout = () => {
     localStorage.removeItem("user");
     localStorage.removeItem("isAuthenticated");
+
     setIsAuthenticated(false);
     setUser(null);
   };
 
   return (
     <div className="home-container">
-      <div className="navbar">
-        <h2>Blog App</h2>
-        <nav>
+
+      {/* NAVBAR */}
+      <header className="navbar">
+        <div className="nav-left">
+          <Link to="/" className="brand-logo">
+            Inkwell<span>.</span>
+          </Link>
+          <span className="nav-tagline">Ideas worth sharing.</span>
+        </div>
+
+        <nav className="nav-right">
           {isAuthenticated ? (
             <>
-              <span className="user-welcome">Welcome, {user?.name}!</span>
-              <Link to="/create">Create Post✍️</Link>
-              <button onClick={handleLogout} className="logout-btn">Logout</button>
+              <Link to="/create" className="write-link">
+                <span>＋</span> Write
+              </Link>
+
+              <div className="nav-divider"></div>
+
+              <Link to="/profile" className="user-welcome">
+  {user?.name?.charAt(0).toUpperCase() || "U"}
+</Link>
+
+              <button onClick={handleLogout} className="logout-btn">
+                Logout
+              </button>
             </>
           ) : (
             <>
-              <Link to="/login">Login</Link>
-              <Link to="/signup">Sign Up</Link>
+              <Link to="/" className="login-link">
+                Sign in
+              </Link>
+
+              <Link to="/signup" className="signup-btn">
+                Get started
+              </Link>
             </>
           )}
         </nav>
-      </div>
-      <h1>All Blog Posts</h1>
-      {posts.map((post) => (
-        <div key={post.id} className="post">
-          <h2>{post.title}</h2>
-          {post.image_url && (
-            <img 
-              src={`http://127.0.0.1:8000${post.image_url}`} 
-              alt={post.title}
-              className="post-image"
-            />
+      </header>
+
+      {/* HERO SECTION */}
+      <section className="hero-section">
+        <div className="hero-content">
+          <p className="hero-label">A PLACE FOR IDEAS</p>
+
+          <h1>
+            Stories that
+            <br />
+            <span>inspire you.</span>
+          </h1>
+
+          <p className="hero-description">
+            Discover interesting ideas, share your experiences,
+            and explore stories from different perspectives.
+          </p>
+
+          {isAuthenticated && (
+            <Link to="/create" className="hero-write-btn">
+              Start writing <span>→</span>
+            </Link>
           )}
-          <p>{post.content}</p>
-          
-          {/* Like Button */}
-          <div className="post-actions">
-            <button 
-              className="like-btn"
-              onClick={() => handleLike(post.id)}
-            >
-              ❤️ {likes[post.id] || 0} Likes
-            </button>
+        </div>
+
+        <div className="hero-decoration">
+          <div className="decoration-circle"></div>
+          <div className="decoration-text">READ. WRITE. INSPIRE.</div>
+        </div>
+      </section>
+
+      {/* FEED SECTION */}
+      <main className="feed-container">
+
+        <div className="feed-header">
+          <div>
+            <p className="section-label">EXPLORE</p>
+            <h2>Latest stories</h2>
           </div>
 
-          {/* Comments Section */}
-          <div className="comments-section">
-            <h4>Comments ({post.comments.length}):</h4>
-            {post.comments.map((c) => (
-              <div key={c.id} className="comment">
-                <p>{c.content}</p>
-              </div>
-            ))}
-            
-            {/* Add Comment Form */}
-            <div className="add-comment">
-              <input
-                type="text"
-                placeholder="Add a comment..."
-                value={commentText[post.id] || ""}
-                onChange={(e) => setCommentText(prev => ({
-                  ...prev,
-                  [post.id]: e.target.value
-                }))}
-                className="comment-input"
-              />
-              <button 
-                onClick={() => handleComment(post.id)}
-                className="comment-btn"
-              >
-                Comment
-              </button>
-            </div>
-          </div>
+          <span className="story-count">
+            {posts.length} {posts.length === 1 ? "Story" : "Stories"}
+          </span>
         </div>
-      ))}
+
+        {posts.length === 0 ? (
+          <div className="empty-feed">
+            <div className="empty-icon">✍️</div>
+            <h3>No stories yet</h3>
+            <p>Be the first to share something interesting.</p>
+
+            {isAuthenticated && (
+              <Link to="/create" className="hero-write-btn">
+                Create your first story →
+              </Link>
+            )}
+          </div>
+        ) : (
+          <div className="posts-list">
+            {posts.map((post, index) => (
+              <article key={post.id} className="post-card">
+
+                <div className="post-content">
+
+                  <div className="post-category">
+                    STORY <span>·</span> #{index + 1}
+                  </div>
+
+                  <h2 className="post-title">{post.title}</h2>
+
+                  <p className="post-excerpt">{post.content}</p>
+
+                  <div className="post-footer">
+                    <div className="post-meta">
+                      <span className="post-author-avatar">
+                        {user?.name?.charAt(0).toUpperCase() || "B"}
+                      </span>
+                      <span>Blog Community</span>
+                    </div>
+
+                    <div className="post-interactions">
+                      <button
+                        className="like-btn"
+                        onClick={() => handleLike(post.id)}
+                      >
+                        ♡ <span>{likes[post.id] ?? 0}</span>
+                      </button>
+
+                      <span className="comment-count">
+                        ◯ {post.comments?.length || 0}
+                      </span>
+                    </div>
+                  </div>
+
+                </div>
+
+                {post.image_url && (
+                  <div className="post-image-wrapper">
+                    <img
+                      src={`http://127.0.0.1:8000${post.image_url}`}
+                      alt={post.title}
+                      className="post-image"
+                    />
+                  </div>
+                )}
+
+                {/* COMMENTS */}
+                <div className="comments-section">
+                  <h4>Discussion</h4>
+
+                  {(post.comments || []).map((comment) => (
+                    <div key={comment.id} className="comment">
+                      <div className="comment-avatar">U</div>
+                      <p>{comment.content}</p>
+                    </div>
+                  ))}
+
+                  {isAuthenticated ? (
+                    <div className="add-comment">
+                      <input
+                        type="text"
+                        placeholder="Share your thoughts..."
+                        value={commentText[post.id] || ""}
+                        onChange={(e) =>
+                          setCommentText((prev) => ({
+                            ...prev,
+                            [post.id]: e.target.value,
+                          }))
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleComment(post.id);
+                        }}
+                      />
+
+                      <button onClick={() => handleComment(post.id)}>
+                        Post
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="login-to-comment">
+                      <Link to="/login">Sign in</Link> to join the discussion.
+                    </p>
+                  )}
+                </div>
+
+              </article>
+            ))}
+          </div>
+        )}
+      </main>
+
+      {/* FOOTER */}
+      <footer className="home-footer">
+        <Link to="/" className="footer-logo">Blog.</Link>
+        <p>Made for people who love sharing ideas.</p>
+        <span>© 2026 Blog App</span>
+      </footer>
+
     </div>
   );
 }
