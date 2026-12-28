@@ -35,7 +35,7 @@ function Createpost() {
     "underline",
     "strike",
     "list",
-    "bullet",
+    "indent",
     "indent",
     "blockquote",
     "code-block",
@@ -68,55 +68,66 @@ function Createpost() {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setMessage("");
+  
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setMessage("");
 
-    // Check whether the editor contains actual text
-    const plainText = content
-      .replace(/<[^>]*>/g, "")
-      .replace(/&nbsp;/g, " ")
-      .trim();
+  const plainText = content
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .trim();
 
-    if (!title.trim() || !plainText) {
-      setMessage("Please enter both a title and content.");
-      return;
+  if (!title.trim() || !plainText) {
+    setMessage("Please enter both a title and content.");
+    return;
+  }
+
+  const token = localStorage.getItem("access_token");
+
+  if (!token) {
+    setMessage("Please login first to publish your story.");
+    return;
+  }
+
+  try {
+    setLoading(true);
+
+    const formData = new FormData();
+
+    formData.append("title", title);
+    formData.append("content", content);
+
+    if (image) {
+      formData.append("image", image);
     }
 
-    try {
-      setLoading(true);
+    const res = await API.post("/posts", formData, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
 
-      const formData = new FormData();
+    console.log("Post created:", res.data);
 
-      formData.append("title", title);
-      formData.append("content", content);
+    setTitle("");
+    setContent("");
+    removeImage();
 
-      if (image) {
-        formData.append("image", image);
-      }
+    setMessage("Your story has been published successfully!");
 
-      const res = await API.post("/posts", formData);
+  } catch (err) {
+    console.error("Publish error:", err.response?.data || err);
 
-      console.log("Post created:", res.data);
+    setMessage(
+      err.response?.data?.detail ||
+      "Unable to publish your story. Please try again."
+    );
 
-      setTitle("");
-      setContent("");
-      removeImage();
-
-      setMessage("Your story has been published successfully!");
-
-    } catch (err) {
-      console.error(err);
-
-      setMessage(
-        err.response?.data?.detail ||
-        "Unable to publish your story. Please try again."
-      );
-
-    } finally {
-      setLoading(false);
-    }
-  };
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="create-post-page">
