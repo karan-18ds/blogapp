@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import API from "../services/api";
 import "./Homefeed.css";
+import DOMPurify from "dompurify";
 
 
 function Homefeed() {
@@ -192,7 +193,12 @@ function Homefeed() {
 
                   <h2 className="post-title">{post.title}</h2>
 
-                  <p className="post-excerpt">{post.content}</p>
+                  <div
+  className="post-excerpt"
+  dangerouslySetInnerHTML={{
+    __html: DOMPurify.sanitize(post.content)
+  }}
+/>
 
                   <div className="post-footer">
                     <div className="post-meta">
@@ -218,15 +224,15 @@ function Homefeed() {
 
                 </div>
 
-                {post.image_url && (
-                  <div className="post-image-wrapper">
-                    <img
-                      src={`http://127.0.0.1:8000${post.image_url}`}
-                      alt={post.title}
-                      className="post-image"
-                    />
-                  </div>
-                )}
+               {post.image_url && (
+  <div className="post-image-wrapper">
+    <img
+      src={`${API.defaults.baseURL.replace(/\/$/, "")}${post.image_url}`}
+      alt={post.title}
+      className="post-image"
+    />
+  </div>
+)}
 
                 {/* COMMENTS */}
                 <div className="comments-section">
@@ -275,7 +281,7 @@ function Homefeed() {
 
       {/* FOOTER */}
       <footer className="home-footer">
-        <Link to="/" className="footer-logo">Blog.</Link>
+        <Link to="/" className="footer-logo">Inkwell.</Link>
         <p>Made for people who love sharing ideas.</p>
         <span>© 2026 Blog App</span>
       </footer>
