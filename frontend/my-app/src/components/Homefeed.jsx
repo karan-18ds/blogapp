@@ -10,6 +10,7 @@ function Homefeed() {
   const [posts, setPosts] = useState([]);
   const [commentText, setCommentText] = useState({});
   const [likes, setLikes] = useState({});
+  const [likedPosts, setLikedPosts] = useState({});
   const [isAuthenticated, setIsAuthenticated] = useState(
     localStorage.getItem("isAuthenticated") === "true"
   );
@@ -45,15 +46,21 @@ function Homefeed() {
       console.error("Error fetching likes:", err);
     }
   };
+const handleLike = async (postId) => {
+  try {
+    const res = await API.post(`/posts/${postId}/like/`);
 
-  const handleLike = async (postId) => {
-    try {
-      await API.post(`/posts/${postId}/like/`);
-      await fetchLikesCount(postId);
-    } catch (err) {
-      console.error("Error liking post:", err);
-    }
-  };
+    setLikedPosts((prev) => ({
+      ...prev,
+      [postId]: res.data.liked,
+    }));
+
+    await fetchLikesCount(postId);
+
+  } catch (err) {
+    console.error("Error liking post:", err);
+  }
+};
 
   const handleComment = async (postId) => {
     const content = commentText[postId] || "";
@@ -209,11 +216,15 @@ function Homefeed() {
                     </div>
 
                     <div className="post-interactions">
-                      <button
-                        className="like-btn"
+                     <button
+                        className={`like-btn ${likedPosts[post.id] ? "liked" : ""}`}
                         onClick={() => handleLike(post.id)}
                       >
-                        ♡ <span>{likes[post.id] ?? 0}</span>
+                        <span className="heart-icon">
+                          {likedPosts[post.id] ? "♥" : "♡"}
+                        </span>
+
+                        <span>{likes[post.id] ?? 0}</span>
                       </button>
 
                       <span className="comment-count">

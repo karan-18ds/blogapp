@@ -603,3 +603,37 @@ body {
     padding: 9px 13px;
   }
 }
+
+
+.like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: #777;
+  cursor: pointer;
+  font-size: 15px;
+  transition: all 0.2s ease;
+}
+
+.heart-icon {
+  font-size: 23px;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.like-btn:hover .heart-icon {
+  transform: scale(1.2);
+}
+
+.like-btn.liked {
+  color: #e63946;
+}
+
+.like-btn.liked .heart-icon {
+  color: #e63946;
+}
+
+.like-btn.liked:hover .heart-icon {
+  transform: scale(1.25);
+}
